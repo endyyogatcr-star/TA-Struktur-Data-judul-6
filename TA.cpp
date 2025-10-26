@@ -2,125 +2,107 @@
 using namespace std;
 
 const int SIZE = 10;
-enum SlotState { EMPTY, OCCUPIED, DELETED };
 
-struct Barang {
+struct Node {
     int kode;
     string nama;
-    SlotState state;
+    Node* next;
 };
+
+void initTable(Node* table[]) {
+    for (int i = 0; i < SIZE; i++) {
+        table[i] = nullptr;
+    }
+}
 
 int hashFunction(int kode) {
     return (kode % SIZE + SIZE) % SIZE;
 }
-void initTable(Barang table[]) {
-    for (int i = 0; i < SIZE; ++i) {
-        table[i].state = EMPTY;
-    }
-}
-bool insert(Barang table[], int kode, string nama) {
-    int idx = hashFunction(kode);
-    int firstDeleted = -1;
 
-    for (int step = 0; step < SIZE; ++step) {
-        int i = (idx + step) % SIZE;
+void insert(Node* table[], int kode, string nama) {
+    int index = hashFunction(kode);
+    Node* cur = table[index];
 
-        if (table[i].state == OCCUPIED) {
-            if (table[i].kode == kode) {
-                table[i].nama = nama;
-                return true;
-            }
-        } else if (table[i].state == DELETED) {
-            if (firstDeleted == -1) firstDeleted = i;
-        } else {
-            if (firstDeleted != -1) i = firstDeleted;
-            table[i].kode = kode;
-            table[i].nama = nama;
-            table[i].state = OCCUPIED;
-            return true;
+    while (cur != nullptr) {
+        if (cur->kode == kode) {
+            cur->nama = nama;
+            return;
         }
+        cur = cur->next;
     }
-    return false;
-}
-Barang* search(Barang table[], int kode) {
-    int idx = hashFunction(kode);
 
-    for (int step = 0; step < SIZE; ++step) {
-        int i = (idx + step) % SIZE;
-        if (table[i].state == EMPTY) return nullptr;
-        if (table[i].state == OCCUPIED && table[i].kode == kode)
-            return &table[i];
+    Node* baru = new Node;
+    baru->kode = kode;
+    baru->nama = nama;
+    baru->next = table[index];
+    table[index] = baru;
+}
+
+Node* search(Node* table[], int kode) {
+    int index = hashFunction(kode);
+    Node* cur = table[index];
+
+    while (cur != nullptr) {
+        if (cur->kode == kode)
+            return cur;
+        cur = cur->next;
     }
     return nullptr;
 }
-bool removeBarang(Barang table[], int kode) {
-    Barang* b = search(table, kode);
-    if (!b) return false;
-    b->state = DELETED;
-    return true;
-}
-void display(Barang table[]) {
-    cout << "\n=== DAFTAR INVENTORI BARANG ===\n";
-    for (int i = 0; i < SIZE; ++i) {
-        cout << i << ": ";
-        if (table[i].state == EMPTY) cout << "EMPTY\n";
-        else if (table[i].state == DELETED) cout << "DELETED\n";
-        else cout << "Kode: " << table[i].kode << " | Nama: " << table[i].nama << endl;
+
+void removeKey(Node* table[], int kode) {
+    int index = hashFunction(kode);
+    Node* cur = table[index];
+    Node* prev = nullptr;
+
+    while (cur != nullptr) {
+        if (cur->kode == kode) {
+            if (prev == nullptr)
+                table[index] = cur->next;
+            else
+                prev->next = cur->next;
+            delete cur;
+            return;
+        }
+        prev = cur;
+        cur = cur->next;
     }
 }
+
+void display(Node* table[]) {
+    cout << "\nIsi Hash Table (Separate Chaining):\n";
+    for (int i = 0; i < SIZE; i++) {
+        cout << i << ": ";
+        Node* tmp = table[i];
+        while (tmp != nullptr) {
+            cout << "(" << tmp->kode << ", " << tmp->nama << ") -> ";
+            tmp = tmp->next;
+        }
+        cout << "NULL\n";
+    }
+}
+
 int main() {
-    Barang table[SIZE];
+    Node* table[SIZE];
     initTable(table);
 
-    int pilihan;
-    do {
-        cout << "\n=== MENU INVENTORI SEDERHANA ===\n";
-        cout << "1. Tambah Barang\n";
-        cout << "2. Cari Barang\n";
-        cout << "3. Hapus Barang\n";
-        cout << "4. Tampilkan Inventori\n";
-        cout << "0. Keluar\n";
-        cout << "Pilih menu: ";
-        cin >> pilihan;
+    insert(table, 1, "Pulpen");
+    insert(table, 11, "Buku");
+    insert(table, 21, "Pensil");
+    insert(table, 2, "Penghapus");
 
-        if (pilihan == 1) {
-            int kode;
-            string nama;
-            cout << "Masukkan kode barang: ";
-            cin >> kode;
-            cout << "Masukkan nama barang: ";
-            cin.ignore();
-            getline(cin, nama);
-            if (insert(table, kode, nama))
-                cout << "Barang berhasil ditambahkan!\n";
-            else
-                cout << "Tabel penuh, gagal menambah barang!\n";
-        } 
-        else if (pilihan == 2) {
-            int kode;
-            cout << "Masukkan kode barang yang dicari: ";
-            cin >> kode;
-            Barang* hasil = search(table, kode);
-            if (hasil)
-                cout << "Barang ditemukan → Nama: " << hasil->nama << endl;
-            else
-                cout << "Barang tidak ditemukan!\n";
-        } 
-        else if (pilihan == 3) {
-            int kode;
-            cout << "Masukkan kode barang yang akan dihapus: ";
-            cin >> kode;
-            if (removeBarang(table, kode))
-                cout << "Barang berhasil dihapus.\n";
-            else
-                cout << "Barang tidak ditemukan!\n";
-        } 
-        else if (pilihan == 4) {
-            display(table);
-        }
+    display(table);
 
-    } while (pilihan != 0);
+    Node* hasil = search(table, 11);
+    if (hasil != nullptr) {
+        cout << "\nKode 11 ditemukan dengan nama = " << hasil->nama << endl;
+    } else {
+        cout << "\nKode 11 tidak ditemukan\n";
+    }
 
-    cout << "\nProgram selesai. Terima kasih!\n";
+    removeKey(table, 11);
+    cout << "\nSetelah menghapus kode 11:\n";
+    display(table);
+
     return 0;
 }
